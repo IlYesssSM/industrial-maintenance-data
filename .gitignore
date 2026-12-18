@@ -1,0 +1,19 @@
+# Données sources (à télécharger depuis Kaggle, trop lourdes pour Git)
+data/
+
+# dbt
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+
+# Secrets
+*.json
+!dbt/**/*.json
+.env
+
+# Python
+__pycache__/
+.venv/
+
+# Power BI (fichiers temporaires)
+*.pbix.bak

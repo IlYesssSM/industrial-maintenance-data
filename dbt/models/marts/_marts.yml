@@ -1,0 +1,62 @@
+version: 2
+
+# Couche marts = GARANTIE.
+# Tests en severity: error (par défaut) : si un défaut passe la correction, le pipeline s'arrête
+# et Power BI ne reçoit pas de données fausses.
+
+models:
+  - name: dim_machine
+    description: "Dimension machine : modèle, âge, tranche d'âge."
+    columns:
+      - name: machine_id
+        data_tests: [unique, not_null]
+
+  - name: dim_date
+    description: "Calendrier (libellés en français, lundi = 1)."
+    columns:
+      - name: date_key
+        data_tests: [unique, not_null]
+
+  - name: fct_telemetry
+    description: "Mesures capteurs fiabilisées : dédoublonnées, machines connues, valeurs aberrantes neutralisées."
+    columns:
+      - name: telemetry_id
+        data_tests: [unique, not_null]
+      - name: machine_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_machine'), field: machine_id}
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_key}
+      - name: vibration
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0, max_value: 100}
+      - name: pressure
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0, max_value: 250}
+
+  - name: fct_failures
+    description: "Pannes fiabilisées, une ligne par composant défaillant."
+    columns:
+      - name: failure_id
+        data_tests: [unique, not_null]
+      - name: machine_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_machine'), field: machine_id}
+      - name: date_key
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_key}
+      - name: component
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["comp1", "comp2", "comp3", "comp4"]

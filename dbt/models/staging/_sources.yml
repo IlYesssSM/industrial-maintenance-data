@@ -1,0 +1,24 @@
+version: 2
+
+sources:
+  - name: raw
+    description: "Données brutes déposées chaque jour par scripts/simulate_daily_drop.py (tout en texte)."
+    schema: raw
+    config:
+      loaded_at_field: ingested_at
+      freshness:
+        warn_after: {count: 26, period: hour}
+        error_after: {count: 50, period: hour}
+    tables:
+      - name: telemetry
+        description: "Mesures horaires des capteurs : tension, rotation, pression, vibration."
+      - name: errors
+        description: "Erreurs non bloquantes remontées par les machines (error1 à error5)."
+      - name: maintenance
+        description: "Remplacements de composants (planifiés ou suite à panne)."
+      - name: failures
+        description: "Pannes : remplacement d'un composant suite à une défaillance."
+      - name: machines
+        description: "Référentiel des 100 machines (modèle, âge). Chargé une seule fois."
+        config:
+          freshness: null

@@ -1,0 +1,53 @@
+name: pipeline-quotidien
+
+on:
+  schedule:
+    - cron: "17 5 * * *"   # tous les jours vers 6h (heure de Paris, hiver)
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Nombre de jours à simuler"
+        default: "1"
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    env:
+      GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+      DBT_PROFILES_DIR: ${{ github.workspace }}/dbt
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Installer les dépendances
+        run: pip install -r requirements.txt
+
+      - name: Authentification Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: 1. Ingestion (simulation du dépôt quotidien)
+        run: python scripts/simulate_daily_drop.py --days "${{ github.event.inputs.days || '1' }}"
+
+      - name: dbt deps
+        working-directory: dbt
+        run: dbt deps
+
+      - name: 2. Fraîcheur des sources
+        working-directory: dbt
+        run: dbt source freshness
+        continue-on-error: true
+
+      - name: 3. Transformation + tests qualité
+        working-directory: dbt
+        run: dbt build
+
+      - name: 4. Historiser les résultats des tests
+        if: always()
+        run: python scripts/upload_test_results.py --target-dir dbt/target

@@ -1,0 +1,14 @@
+# Aucun secret ici : l'authentification passe par les identifiants Google par défaut
+# (gcloud auth application-default login en local, google-github-actions/auth en CI).
+industrial_maintenance:
+  target: dev
+  outputs:
+    dev:
+      type: bigquery
+      method: oauth
+      project: "{{ env_var('GCP_PROJECT_ID') }}"
+      dataset: "{{ env_var('DBT_DATASET', 'dbt_dev') }}"
+      location: EU
+      threads: 4
+      job_execution_timeout_seconds: 300
+      priority: interactive
